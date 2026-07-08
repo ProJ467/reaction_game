@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaction Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top, #3d7ff8, #0f1f5b);
+      color: #f0f6ff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .game-card {
+      width: min(540px, 100%);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 24px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+    }
+
+    .game-header {
+      padding: 28px 28px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .game-title {
+      font-size: clamp(2rem, 3vw, 2.8rem);
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+    }
+
+    .game-description {
+      color: #d6e2ff;
+      line-height: 1.5;
+    }
+
+    .score-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding: 24px 28px;
+    }
+
+    .score-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      min-height: 110px;
+    }
+
+    .score-card h2 {
+      font-size: 0.95rem;
+      color: #a9c1ff;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .score-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .game-area {
+      padding: 24px 28px 32px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status span {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #eff6ff;
+    }
+
+    .target-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 220px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #1b52ff 0%, #0530a7 100%);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+      text-align: center;
+      user-select: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .target-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+    }
+
+    .target-button.ready {
+      background: linear-gradient(180deg, #3de86d 0%, #0b7c3f 100%);
+    }
+
+    .target-button.fail {
+      background: linear-gradient(180deg, #ff5474 0%, #8b1830 100%);
+    }
+
+    .target-button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.18), transparent 46%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .target-button:hover::before {
+      opacity: 1;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .control-button {
+      flex: 1 1 150px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #1f3f92;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .control-button:hover {
+      background: #2e57d4;
+      transform: translateY(-1px);
+    }
+
+    .control-button.reset {
+      background: #6e7491;
+    }
+
+    .control-button.reset:hover {
+      background: #7f899f;
+    }
+
+    .instructions {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #dbe4ff;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 520px) {
+      .score-board {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="game-card">
+    <header class="game-header">
+      <h1 class="game-title">Reaction Speed Game</h1>
+      <p class="game-description">Wait for the button to turn green, then click as fast as you can. Hit too early and you'll lose a strike. Improve your average time over 5 tries.</p>
+    </header>
+
+    <section class="score-board">
+      <div class="score-card">
+        <h2>Time</h2>
+        <div id="timeValue" class="score-value">0.000s</div>
+      </div>
+      <div class="score-card">
+        <h2>Best</h2>
+        <div id="bestValue" class="score-value">�</div>
+      </div>
+      <div class="score-card">
+        <h2>Strikes</h2>
+        <div id="strikesValue" class="score-value">0</div>
+      </div>
+    </section>
+
+    <section class="game-area">
+      <div class="status">
+        <span id="statusLabel">Press start to begin</span>
+        <span id="messageLabel">Good luck!</span>
+      </div>
+
+      <button id="targetButton" class="target-button" type="button">Start</button>
+
+      <div class="controls">
+        <button id="startButton" class="control-button" type="button">Start</button>
+        <button id="resetButton" class="control-button reset" type="button">Reset</button>
+      </div>
+
+      <div class="instructions">
+        Tip: Only click the big button when it turns green. Click early to see a strike. The reaction time is measured from the moment the target becomes ready.
+      </div>
+    </section>
+  </article>
+
+  <script>
+    const targetButton = document.getElementById("targetButton");
+    const startButton = document.getElementById("startButton");
+    const resetButton = document.getElementById("resetButton");
+    const statusLabel = document.getElementById("statusLabel");
+    const messageLabel = document.getElementById("messageLabel");
+    const timeValue = document.getElementById("timeValue");
+    const bestValue = document.getElementById("bestValue");
+    const strikesValue = document.getElementById("strikesValue");
+
+    let ready = false;
+    let running = false;
+    let startTime = 0;
+    let timerId = null;
+    let strikeCount = 0;
+    let bestTime = null;
+
+    function updateDisplay() {
+      strikesValue.textContent = strikeCount;
+      bestValue.textContent = bestTime === null ? "�" : bestTime.toFixed(3) + "s";
+    }
+
+    function setStatus(text, detail = "") {
+      statusLabel.textContent = text;
+      messageLabel.textContent = detail;
+    }
+
+    function setButtonState(state) {
+      targetButton.className = "target-button";
+
+      if (state === "idle") {
+        targetButton.textContent = "Ready to Start";
+      } else if (state === "waiting") {
+        targetButton.textContent = "Wait...";
+      } else if (state === "go") {
+        targetButton.classList.add("ready");
+        targetButton.textContent = "Click!";
+      } else if (state === "early") {
+        targetButton.classList.add("fail");
+        targetButton.textContent = "Too Soon";
+      }
+    }
+
+    function startRound() {
+      if (running) return;
+      running = true;
+      ready = false;
+      setStatus("Get ready...", "Wait for green.");
+      setButtonState("waiting");
+      timeValue.textContent = "0.000s";
+
+      const delay = 1200 + Math.random() * 2000;
+      timerId = setTimeout(() => {
+        ready = true;
+        startTime = performance.now();
+        setButtonState("go");
+        setStatus("Go!", "Click now.");
+      }, delay);
+    }
+
+    function endRound(result, reactionTime = null) {
+      running = false;
+      ready = false;
+      clearTimeout(timerId);
+      timerId = null;
+
+      if (result === "success") {
+        timeValue.textContent = reactionTime.toFixed(3) + "s";
+        bestTime = bestTime === null ? reactionTime : Math.min(bestTime, reactionTime);
+        setStatus("Nice!", `Reaction: ${reactionTime.toFixed(3)}s`);
+      } else if (result === "early") {
+        strikeCount += 1;
+        timeValue.textContent = "�";
+        setStatus("Too early!", "Don't click until green.");
+        setButtonState("early");
+      }
+
+      updateDisplay();
+      targetButton.textContent = "Start";
+    }
+
+    targetButton.addEventListener("click", () => {
+      if (!running) {
+        startRound();
+        return;
+      }
+
+      if (ready) {
+        const reactionTime = (performance.now() - startTime) / 1000;
+        endRound("success", reactionTime);
+      } else {
+        endRound("early");
+      }
+    });
+
+    startButton.addEventListener("click", () => startRound());
+    resetButton.addEventListener("click", () => {
+      running = false;
+      ready = false;
+      strikeCount = 0;
+      bestTime = null;
+      clearTimeout(timerId);
+      timerId = null;
+      setButtonState("idle");
+      setStatus("Press start to begin", "Try to react on green.");
+      timeValue.textContent = "0.000s";
+      updateDisplay();
+    });
+
+    setButtonState("idle");
+    updateDisplay();
+  </script>
+</body>
+</html>
